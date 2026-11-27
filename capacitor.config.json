@@ -1,0 +1,9 @@
+{
+  "appId": "com.karunkumar.scoreboard",
+  "appName": "Karun Scoreboard",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#F1F4EF",
+    "allowMixedContent": false
+  }
+}

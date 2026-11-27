@@ -1,0 +1,1082 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><script src="/_aistudio-iframe.js?v=29045eb3"></script>  <meta name="theme-color" content="#1E6B4E" />
+  <meta name="mobile-web-app-capable" content="yes" />
+</head><body>
+<title>Karun Scoreboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: single narrow column like a score pad. Tabs: Game (standings, re-entry, round entry, ledger) and Win ratio (charts and stats). */
+:root {
+  --bg: #F1F4EF;
+  --surface: #FFFFFF;
+  --soft: #E5ECE6;
+  --ink: #15231C;
+  --muted: #56655D;
+  --line: #D6DDD5;
+  --felt: #1E6B4E;
+  --felt-ink: #FFFFFF;
+  --ok: #17703E;
+  --ok-soft: #DCEFE3;
+  --warn: #7A4F08;
+  --warn-soft: #F5E7C8;
+  --alert: #B3302A;
+  --alert-soft: #F6DAD7;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1612; --surface: #16211B; --soft: #1F2D25; --ink: #E7EFE9; --muted: #9AABA1;
+    --line: #2B3B32; --felt: #4DB68A; --felt-ink: #0A1410; --ok: #5CCB8A; --ok-soft: #1B3326;
+    --warn: #E3B05A; --warn-soft: #3A2E15; --alert: #F0776D; --alert-soft: #3C1F1D; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1612; --surface: #16211B; --soft: #1F2D25; --ink: #E7EFE9; --muted: #9AABA1;
+  --line: #2B3B32; --felt: #4DB68A; --felt-ink: #0A1410; --ok: #5CCB8A; --ok-soft: #1B3326;
+  --warn: #E3B05A; --warn-soft: #3A2E15; --alert: #F0776D; --alert-soft: #3C1F1D; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+.app {
+  max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: 28px; line-height: 1.1; letter-spacing: -0.01em; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; }
+h3 { font-size: 18px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--felt); outline-offset: 2px; }
+
+.top { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; justify-content: space-between; }
+.top .meta { color: var(--muted); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.top-actions { display: flex; gap: 8px; }
+
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 10px 16px; font-weight: 500; min-height: 44px; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.btn-primary { background: var(--felt); color: var(--felt-ink); border-color: var(--felt); font-weight: 600; }
+.btn-block { width: 100%; }
+.btn-danger { background: var(--alert); border-color: var(--alert); color: #fff; font-weight: 600; }
+.btn[aria-pressed="true"] { background: var(--felt); color: var(--felt-ink); border-color: var(--felt); }
+.link { background: none; border: 0; padding: 6px 0; color: var(--felt); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
+.mini { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 3px 10px; font-size: 12px; font-weight: 600; color: var(--felt); min-height: 28px; }
+
+.tabs { display: flex; gap: 4px; background: var(--soft); border-radius: 12px; padding: 4px; }
+.tab { flex: 1; border: 0; background: transparent; border-radius: 9px; padding: 10px 4px; font-size: 14px; font-weight: 600; color: var(--muted); min-height: 44px; }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+
+.confirm { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--alert-soft); border-radius: 12px; padding: 12px 14px; }
+.confirm p { margin: 0; flex: 1 1 200px; min-width: 0; }
+.confirm div { display: flex; gap: 8px; }
+
+.banner { background: var(--felt); color: var(--felt-ink); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.banner strong { font-family: var(--font-display); font-size: 22px; line-height: 1.15; }
+
+.pot { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; justify-content: space-between; }
+.pot strong { font-family: var(--font-display); font-size: 24px; font-variant-numeric: tabular-nums; }
+.pot small { color: var(--muted); font-size: 13px; display: block; }
+.pot .pd { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; min-width: 0; }
+
+.liftbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+
+.standings { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.card.is-out { background: transparent; border-style: dashed; }
+.card.is-out .total, .card.is-out .pname { color: var(--muted); }
+.card.is-first { border-color: var(--felt); box-shadow: inset 0 0 0 1px var(--felt); }
+.cardhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 6px; min-width: 0; }
+.pills { display: flex; flex-wrap: wrap; gap: 4px; }
+.pname { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.total { font-family: var(--font-display); font-weight: 700; font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; }
+.total small { font-size: 14px; font-weight: 500; color: var(--muted); }
+.bar { height: 6px; border-radius: 3px; background: var(--soft); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--felt); border-radius: 3px; }
+.bar.warn i { background: var(--warn); }
+.bar.out i { background: var(--alert); }
+.note { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pill { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.pill-lead { background: var(--soft); color: var(--felt); }
+.pill-win { background: var(--felt); color: var(--felt-ink); }
+.pill-out { background: var(--alert-soft); color: var(--alert); }
+.pill-sold { background: var(--warn-soft); color: var(--warn); }
+.pill-first { border: 1px solid var(--felt); color: var(--felt); }
+
+.dchip { border-radius: 8px; padding: 5px 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.dchip b { font-weight: 700; }
+.dchip.ok { background: var(--ok-soft); color: var(--ok); }
+.dchip.warn { background: var(--warn-soft); color: var(--warn); }
+.dchip.bad { background: var(--alert-soft); color: var(--alert); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px; }
+.erow { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.erow:last-of-type { border-bottom: 0; padding-bottom: 0; }
+.erow-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.erow-top label { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.score-in { width: 84px; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 22px; font-variant-numeric: tabular-nums; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: var(--bg); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 999px; padding: 6px 12px; min-height: 36px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.chip b { font-weight: 600; }
+.chip[aria-pressed="true"] { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
+.err { color: var(--alert); margin: 0; font-weight: 500; }
+.err:empty { display: none; }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.row-actions .btn-primary { flex: 1; }
+
+.rerow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rerow:last-child { border-bottom: 0; }
+.rerow .who { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.rerow .who small { display: block; font-weight: 400; color: var(--muted); }
+.sellbox { display: flex; gap: 8px; align-items: center; }
+.sellbox .money-in { flex: 1; }
+
+.table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 12px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+th:first-child, td:first-child { position: sticky; left: 0; background: var(--surface); text-align: left; color: var(--muted); }
+tbody tr:last-child td { border-bottom: 1px solid var(--line); }
+tr.is-editing td { background: var(--soft); }
+table.compact th, table.compact td { padding: 10px 6px; }
+table.compact th { max-width: none; overflow: visible; font-size: 11px; letter-spacing: 0.02em; }
+table.compact th:first-child, table.compact td:first-child { padding-left: 12px; }
+tfoot td { border-bottom: 0; font-weight: 700; font-family: var(--font-display); font-size: 17px; color: var(--ink); }
+tfoot td:first-child { color: var(--ink); font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; font-family: var(--font-body); }
+.rl { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.sc { font-weight: 600; font-size: 16px; display: block; }
+.run { font-size: 11px; color: var(--muted); display: block; }
+.run.is-out { color: var(--alert); font-weight: 600; }
+.dash { color: var(--muted); }
+.tag { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; background: var(--soft); color: var(--felt); border-radius: 4px; padding: 1px 4px; margin-left: 5px; vertical-align: 2px; }
+td.evt { text-align: left; color: var(--muted); font-size: 13px; background: var(--soft); white-space: normal; }
+td.evt:first-child { position: static; background: var(--soft); }
+.evt-in { position: sticky; left: 12px; display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: calc(100vw - 56px); }
+.empty { padding: 22px 16px; text-align: center; color: var(--muted); }
+
+.field { display: flex; flex-direction: column; gap: 8px; }
+.segs { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg { position: relative; flex: 1 1 90px; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; text-align: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; background: var(--surface); font-weight: 600; }
+.seg input:checked + span { background: var(--felt); border-color: var(--felt); color: var(--felt-ink); }
+.seg input:focus-visible + span { outline: 2px solid var(--felt); outline-offset: 2px; }
+.text-in { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; background: var(--surface); min-height: 44px; }
+.money-in { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-height: 44px; padding-left: 12px; gap: 6px; min-width: 0; }
+.money-in input { border: 0; background: transparent; padding: 10px 12px 10px 0; width: 100%; min-width: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.money-in input:focus-visible { outline: none; }
+.money-in:focus-within { outline: 2px solid var(--felt); outline-offset: 2px; }
+.prow { display: flex; gap: 8px; }
+.prow .text-in { flex: 1; min-width: 0; }
+.x { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; width: 44px; min-height: 44px; font-size: 18px; color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; margin: 0; }
+.vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.vfield { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.vfield label { font-size: 13px; color: var(--muted); }
+.vfield .text-in { text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.topcard { background: var(--felt); color: var(--felt-ink); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
+.topcard strong { font-family: var(--font-display); font-size: 22px; line-height: 1.15; }
+.chart { display: flex; flex-direction: column; gap: 12px; }
+.crow { display: grid; grid-template-columns: minmax(64px, 26%) 1fr minmax(76px, auto); gap: 10px; align-items: center; }
+.cn { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.cv { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; font-size: 14px; }
+.cv small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+.track { height: 16px; background: var(--soft); border-radius: 8px; overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--felt); border-radius: 8px; min-width: 2px; }
+.track i.dim { opacity: 0.5; }
+
+.confirm.neutral { background: var(--soft); }
+.tipcard h3 { font-size: 18px; overflow-wrap: anywhere; }
+.tipcard .headline { margin: 0; font-weight: 600; }
+.tipcard ul, .rules { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
+.tipcard li b, .rules li b { color: var(--ink); font-weight: 600; }
+.credit { text-align: center; color: var(--muted); font-size: 13px; padding-top: 8px; }
+.credit strong { color: var(--ink); font-weight: 600; }
+.calc { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; font-variant-numeric: tabular-nums; }
+.calc > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.calc > div:last-child { border-bottom: 0; }
+.calc .calc-total { background: var(--soft); font-family: var(--font-display); font-size: 18px; }
+.calc span { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.calc .calc-total span { color: var(--ink); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<div class="app" id="app"></div>
+
+<script>
+(function () {
+  var KEY = 'rummy-scorebook-v1';
+  var app = document.getElementById('app');
+  var state = load();
+  var draft = { mode: '101', custom: '', names: ['', '', '', ''], vals: { drop: '20', mid: '40', full: '80' }, touched: false, buyIn: '100' };
+  var ui = { splitConfirm: false, tab: 'game', editMode: false, editIdx: null, confirmNew: false, error: '', reentryOpen: false, reentryConfirm: null, sellPid: null, scroll: null };
+
+  /* ---------- Storage ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && s.started && Array.isArray(s.players) && Array.isArray(s.events)) {
+          if (typeof s.buyIn !== 'number') s.buyIn = 0;
+          if (typeof s.live !== 'boolean') s.live = false;
+          return s;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+  function save() {
+    try {
+      if (state) localStorage.setItem(KEY, JSON.stringify(state));
+      else localStorage.removeItem(KEY);
+    } catch (e) {}
+  }
+
+  /* ---------- Helpers ---------- */
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function money(n) {
+    n = Math.round(n);
+    var s;
+    try { s = n.toLocaleString('en-IN'); } catch (e) { s = String(n); }
+    return '₹' + s;
+  }
+  function pctText(p) {
+    var x = Math.round(p * 100);
+    if (p > 0 && x < 1) return '<1%';
+    return x + '%';
+  }
+  function defaultVals(limit) {
+    var c = limit === 201 ? [25, 50, 80] : [20, 40, 80];
+    return { drop: c[0], mid: c[1], full: c[2] };
+  }
+  function valsOf(s) { return s.values || defaultVals(s.limit); }
+  function nameOf(id) {
+    for (var i = 0; i < state.players.length; i++) if (state.players[i].id === id) return state.players[i].name;
+    return '';
+  }
+  function splitList(shares) {
+    return state.players.filter(function (p) { return shares[p.id] !== undefined; })
+      .map(function (p) { return esc(p.name) + ' ' + money(shares[p.id]); }).join(' &middot; ');
+  }
+  function splitText(shares) { return 'Pool split agreed: ' + splitList(shares); }
+  function credit() {
+    return '<footer class="credit">Made by <strong>G. Karun Kumar</strong></footer>';
+  }
+  function potLine() {
+    var b = parseInt(draft.buyIn, 10) || 0, n = draft.names.length;
+    if (!b) return 'Leave at 0 to play without money.';
+    return n + ' players × ' + money(b) + ' = ' + money(n * b) + ' pot';
+  }
+
+  /* ---------- Game maths: replay every event from the start ---------- */
+  function compute(s) {
+    var n = s.players.length, order = s.players.map(function (p) { return p.id; });
+    var totals = {}, out = {}, sold = {}, saleAmt = {}, stats = {}, rows = [], elig = {}, split = null;
+    var roundCount = 0, reentries = 0, soldTotal = 0, first = 0;
+    s.players.forEach(function (p) {
+      totals[p.id] = 0; out[p.id] = false; sold[p.id] = false;
+      stats[p.id] = { played: 0, wins: 0, drops: 0, pts: 0, loss: [] };
+    });
+    function nextActive(from) {
+      for (var i = 1; i <= n; i++) {
+        var idx = (from + i) % n;
+        if (!out[order[idx]]) return idx;
+      }
+      return from;
+    }
+    s.events.forEach(function (ev, idx) {
+      if (ev.type === 'round') {
+        roundCount++; elig = {};
+        var cells = {};
+        s.players.forEach(function (p) {
+          if (out[p.id]) { cells[p.id] = null; return; }
+          var v = (ev.scores && ev.scores[p.id]) || 0;
+          var kind = (ev.kinds && ev.kinds[p.id]) || '';
+          var st = stats[p.id];
+          st.played++; st.pts += v;
+          if (v === 0) st.wins++; else st.loss.push(v);
+          if (kind === 'D') st.drops++;
+          totals[p.id] += v;
+          if (totals[p.id] >= s.limit) { out[p.id] = true; elig[p.id] = true; }
+          cells[p.id] = { score: v, total: totals[p.id], out: out[p.id], kind: kind };
+        });
+        rows.push({ type: 'round', idx: idx, n: roundCount, cells: cells });
+        first = nextActive(first);
+      } else if (ev.type === 'reentry' || ev.type === 'rejoin') {
+        var mx = 0;
+        s.players.forEach(function (p) { if (!out[p.id]) mx = Math.max(mx, totals[p.id]); });
+        var sc = Math.min(mx + 1, s.limit - 1);
+        totals[ev.pid] = sc; out[ev.pid] = false; reentries++; delete elig[ev.pid];
+        rows.push({ type: 'reentry', idx: idx, pid: ev.pid, score: sc });
+      } else if (ev.type === 'sale') {
+        if (ev.buyer) {
+          rows.push({ type: 'sale', idx: idx, pid: ev.pid, amount: ev.amount, seller: ev.seller, buyer: ev.buyer });
+        } else {
+          out[ev.pid] = true; sold[ev.pid] = true; saleAmt[ev.pid] = ev.amount; soldTotal += ev.amount;
+          rows.push({ type: 'sale', idx: idx, pid: ev.pid, amount: ev.amount });
+        }
+      } else if (ev.type === 'split') {
+        split = { shares: ev.shares || {} };
+        rows.push({ type: 'split', idx: idx, shares: ev.shares || {} });
+      }
+    });
+    if (out[order[first]]) first = nextActive(first);
+    var pot = (s.buyIn || 0) * (n + reentries);
+    return {
+      totals: totals, out: out, elig: elig, split: split, sold: sold, saleAmt: saleAmt, stats: stats, rows: rows,
+      roundCount: roundCount, reentries: reentries, soldTotal: soldTotal,
+      pot: pot, prize: Math.max(0, pot - soldTotal), firstPid: order[first]
+    };
+  }
+
+  function dropInfo(total) {
+    var v = valsOf(state), R = state.limit - 1 - total;
+    return { left: Math.floor(R / v.drop), spare: R % v.drop, room: R };
+  }
+
+  /* Monte Carlo estimate of each live player's chance to be the last one standing. */
+  function rngFrom(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var a = h >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function winChances(s, c) {
+    var res = {};
+    s.players.forEach(function (p) { res[p.id] = 0; });
+    var act = s.players.filter(function (p) { return !c.out[p.id]; }).map(function (p) { return p.id; });
+    if (!act.length) return res;
+    if (act.length === 1) { res[act[0]] = 1; return res; }
+    var v = valsOf(s);
+    var defaults = [v.drop, v.mid, v.full, Math.round(v.full * 0.75), Math.round(v.full * 0.5), Math.round(v.drop * 1.5)];
+    var pools = {}, weights = {}, seedStr = String(c.roundCount);
+    act.forEach(function (id) {
+      var st = c.stats[id];
+      pools[id] = defaults.concat(st.loss);
+      weights[id] = (st.wins + 1) / (st.played + act.length);
+      seedStr += '|' + id + ':' + c.totals[id] + ':' + st.wins + ':' + st.played;
+    });
+    var rnd = rngFrom(seedStr), N = 3000, wins = {};
+    act.forEach(function (id) { wins[id] = 0; });
+    for (var k = 0; k < N; k++) {
+      var tot = {}, alive = act.slice(), guard = 0;
+      act.forEach(function (id) { tot[id] = c.totals[id]; });
+      while (alive.length > 1 && guard++ < 300) {
+        var wsum = 0;
+        alive.forEach(function (id) { wsum += weights[id]; });
+        var r = rnd() * wsum, win = alive[alive.length - 1];
+        for (var i = 0; i < alive.length; i++) {
+          r -= weights[alive[i]];
+          if (r <= 0) { win = alive[i]; break; }
+        }
+        var next = [];
+        for (var j = 0; j < alive.length; j++) {
+          var id = alive[j];
+          if (id === win) { next.push(id); continue; }
+          var pool = pools[id];
+          tot[id] += pool[Math.floor(rnd() * pool.length)];
+          if (tot[id] < s.limit) next.push(id);
+        }
+        alive = next;
+      }
+      var champ = alive[0];
+      if (alive.length > 1) {
+        champ = alive.reduce(function (a, b) { return tot[a] <= tot[b] ? a : b; });
+      }
+      wins[champ]++;
+    }
+    act.forEach(function (id) { res[id] = wins[id] / N; });
+    return res;
+  }
+  function splitCalc(c) {
+    var hand = state.buyIn, pot = c.prize;
+    var infos = state.players.filter(function (p) { return !c.out[p.id]; }).map(function (p) {
+      var di = dropInfo(c.totals[p.id]);
+      return { p: p, total: c.totals[p.id], drops: di.left, adv: 0, bonus: 0, even: 0, share: 0 };
+    });
+    var n = infos.length;
+    var anyOut = state.players.some(function (p) { return c.out[p.id]; }) || c.reentries > 0;
+    var res = { infos: infos, pot: pot, hand: hand, n: n, anyOut: anyOut, eligible: n >= 2 && n <= 3 && anyOut, bonusSum: 0, advSum: 0, rem: pot, base: 0, scaled: false };
+    if (!n) return res;
+    var minD = Math.min.apply(null, infos.map(function (i) { return i.drops; }));
+    infos.forEach(function (i) { i.adv = i.drops - minD; i.bonus = i.adv * hand; res.bonusSum += i.bonus; res.advSum += i.adv; });
+    res.rem = pot - res.bonusSum;
+    if (res.rem >= 0) {
+      res.base = Math.floor(res.rem / n);
+      var left = res.rem - res.base * n;
+      var top = infos.reduce(function (a, b) { return b.drops > a.drops ? b : a; }, infos[0]);
+      infos.forEach(function (i) { i.even = res.base + (i === top ? left : 0); i.share = i.bonus + i.even; });
+    } else {
+      res.scaled = true;
+      var given = 0;
+      infos.forEach(function (i) { i.share = Math.floor(pot * i.bonus / res.bonusSum); given += i.share; });
+      var topS = infos.reduce(function (a, b) { return b.bonus > a.bonus ? b : a; }, infos[0]);
+      topS.share += pot - given;
+    }
+    return res;
+  }
+  function roundTo(x, step) { return Math.round(x / step) * step; }
+  function sellStep(pot) { return pot >= 500 ? 10 : pot >= 100 ? 5 : 1; }
+
+  /* ---------- Setup screen ---------- */
+  function setupView() {
+    var modes = ['101', '201', 'custom'];
+    var seg = modes.map(function (m) {
+      return '<label class="seg"><input type="radio" name="pool" value="' + m + '"' + (draft.mode === m ? ' checked' : '') +
+        '><span>' + (m === 'custom' ? 'Custom' : m + ' pool') + '</span></label>';
+    }).join('');
+    var custom = draft.mode === 'custom'
+      ? '<input class="text-in" id="custom-limit" type="text" inputmode="numeric" placeholder="Eliminated at (e.g. 151)" value="' + esc(draft.custom) + '" aria-label="Custom pool limit">'
+      : '';
+    var rows = draft.names.map(function (nm, i) {
+      return '<div class="prow"><input class="text-in" id="name-' + i + '" type="text" autocomplete="off" maxlength="20" placeholder="Player ' + (i + 1) +
+        '" value="' + esc(nm) + '" aria-label="Player ' + (i + 1) + ' name">' +
+        (draft.names.length > 2 ? '<button class="x" data-action="remove-player" data-i="' + i + '" aria-label="Remove player ' + (i + 1) + '">&times;</button>' : '') + '</div>';
+    }).join('');
+    var v = draft.vals;
+    function vf(id, label, val) {
+      return '<div class="vfield"><label for="val-' + id + '">' + label + '</label><input class="text-in" id="val-' + id +
+        '" type="text" inputmode="numeric" maxlength="3" autocomplete="off" value="' + esc(val) + '"></div>';
+    }
+    var valsHtml = '<div class="vals">' + vf('drop', 'Drop', v.drop) + vf('mid', 'Mid drop', v.mid) + vf('full', 'Full count', v.full) + '</div>';
+    return '<header class="top"><div><h1>Karun Scoreboard</h1><p class="meta">Set up the table</p></div></header>' +
+      '<section class="panel">' +
+        '<div class="field"><h2>Pool</h2><div class="segs">' + seg + '</div>' + custom +
+        '<p class="hint">A player is out once their total reaches the pool number.</p></div>' +
+        '<div class="field"><h2>Points per hand</h2>' + valsHtml +
+        '<p class="hint">Points added for a drop, mid drop or full count. They stay fixed for the whole game.</p></div>' +
+        '<div class="field"><h2>Investment per player</h2>' +
+        '<label class="money-in"><span aria-hidden="true">₹</span><input id="buyin" type="text" inputmode="numeric" maxlength="6" autocomplete="off" value="' + esc(draft.buyIn) + '" aria-label="Investment per player in rupees"></label>' +
+        '<p class="hint" id="potline">' + potLine() + '</p></div>' +
+        '<div class="field"><h2>Players</h2>' + rows +
+        (draft.names.length < 8 ? '<button class="btn" data-action="add-player">Add player</button>' : '') + '</div>' +
+        '<p class="err" id="setup-err" role="alert">' + esc(ui.error) + '</p>' +
+        '<button class="btn btn-primary btn-block" data-action="start">Start game</button>' +
+      '</section>' + credit();
+  }
+
+  /* ---------- Entry panel (new round and edit round) ---------- */
+  function entryPanel(o) {
+    var v = valsOf(state);
+    var defs = [['Won', 0, 'W'], ['Drop', v.drop, 'D'], ['Mid drop', v.mid, 'MD'], ['Full', v.full, 'F']];
+    var rows = o.list.map(function (p) {
+      var preScore = o.pre ? o.pre.scores[p.id] : undefined;
+      var preKind = o.pre ? (o.pre.kinds[p.id] || '') : '';
+      var chips = defs.map(function (d) {
+        var on = o.pre && preKind === d[2] && preScore === d[1];
+        return '<button type="button" class="chip" data-action="chip" data-pid="' + p.id + '" data-val="' + d[1] + '" data-kind="' + d[2] +
+          '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + d[0] + '</b> ' + d[1] + '</button>';
+      }).join('');
+      return '<div class="erow"><div class="erow-top"><label for="sc-' + p.id + '">' + esc(p.name) + '</label>' +
+        '<input class="score-in" id="sc-' + p.id + '" data-pid="' + p.id + '"' + (preKind ? ' data-kind="' + preKind + '"' : '') +
+        ' type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="0"' +
+        (preScore !== undefined ? ' value="' + preScore + '"' : '') + '></div>' +
+        '<div class="chips">' + chips + '</div></div>';
+    }).join('');
+    return '<section class="panel" id="' + o.id + '" aria-label="' + esc(o.title) + '"><div class="panel-head"><h2>' + esc(o.title) + '</h2></div>' +
+      (o.note ? '<p class="hint">' + o.note + '</p>' : '') + rows +
+      '<p class="err" id="entry-err" role="alert"></p>' +
+      '<div class="row-actions"><button class="btn" data-action="' + o.cancel + '">Cancel</button>' +
+      (o.del ? '<button class="btn btn-danger" data-action="edit-delete">Delete round</button>' : '') +
+      '<button class="btn btn-primary" data-action="' + o.save + '">' + (o.saveLabel || 'Save round') + '</button></div></section>';
+  }
+
+  function readScores(list) {
+    var scores = {}, kinds = {}, bad = false, hasZero = false;
+    list.forEach(function (p) {
+      var el = document.getElementById('sc-' + p.id);
+      var val = el ? el.value.trim() : '';
+      if (!/^\d{1,3}$/.test(val)) { bad = true; return; }
+      var num = parseInt(val, 10);
+      scores[p.id] = num;
+      kinds[p.id] = num === 0 ? 'W' : (el.getAttribute('data-kind') || '');
+      if (num === 0) hasZero = true;
+    });
+    var error = bad ? 'Enter a score for every player. The buttons fill in a win, drop or full count.'
+      : !hasZero ? 'Someone must win the round with a score of 0.' : '';
+    return { scores: scores, kinds: kinds, error: error };
+  }
+  function showEntryErr(msg) {
+    var el = document.getElementById('entry-err');
+    if (el) el.textContent = msg;
+  }
+
+  /* ---------- Game screen ---------- */
+  function gameView() {
+    var c = compute(state), limit = state.limit, v = valsOf(state), money0 = state.buyIn > 0;
+    var active = state.players.filter(function (p) { return !c.out[p.id]; });
+    var over = active.length <= 1 || !!c.split;
+    var chances = over ? winChances(state, c) : winChances(state, c);
+    var minTotal = Infinity;
+    active.forEach(function (p) { minTotal = Math.min(minTotal, c.totals[p.id]); });
+    var showLead = c.roundCount > 0 && !over;
+    var roundNo = c.roundCount + 1;
+    var head = '<header class="top"><div><h1>Karun Scoreboard</h1><p class="meta">' + limit + ' pool &middot; ' + state.players.length + ' players &middot; ' +
+      (over ? 'finished' : 'round ' + roundNo) + '</p></div>' +
+      '<div class="top-actions"><button class="btn" data-action="edit-toggle" aria-pressed="' + (ui.editMode ? 'true' : 'false') + '">' + (ui.editMode ? 'Done editing' : 'Edit') + '</button>' +
+      '<button class="btn" data-action="ask-new">New game</button></div></header>';
+    var tabDefs = [['game', 'Game'], ['ratio', 'Win ratio'], ['split', 'Split'], ['tips', 'Tips']];
+    var tabs = '<div class="tabs" role="tablist">' + tabDefs.map(function (t) {
+      return '<button class="tab" role="tab" data-action="tab" data-tab="' + t[0] + '" aria-selected="' + (ui.tab === t[0]) + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
+    var confirm = ui.confirmNew
+      ? '<div class="confirm" role="alertdialog" aria-label="Confirm new game"><p>Clear all scores and set up a new game?</p><div>' +
+        '<button class="btn" data-action="cancel-new">Keep playing</button><button class="btn btn-danger" data-action="confirm-new">New game</button></div></div>'
+      : '';
+    if (ui.tab === 'ratio') return head + tabs + confirm + ratioView(c, chances, over);
+    if (ui.tab === 'split') return head + tabs + confirm + splitView(c, over) + credit();
+    if (ui.tab === 'tips') return head + tabs + confirm + tipsView(c, chances, over) + credit();
+
+    /* pot */
+    var pot = '';
+    if (money0) {
+      var detail = (state.players.length + c.reentries) + ' buy-ins × ' + money(state.buyIn) +
+        (c.reentries ? ' (' + c.reentries + ' re-entr' + (c.reentries === 1 ? 'y' : 'ies') + ')' : '');
+      var sub = c.soldTotal > 0 ? '<br>Sold ' + money(c.soldTotal) + ' &middot; prize left ' + money(c.prize) : '';
+      pot = '<div class="pot"><div><small>Pot</small><strong>' + money(c.pot) + '</strong></div><div class="pd">' + detail + sub + '</div></div>';
+    }
+
+    /* banner and who lifts first */
+    var banner = '', lift = '';
+    if (over) {
+      var w = active[0];
+      var rn = c.roundCount + ' round' + (c.roundCount === 1 ? '' : 's');
+      if (c.split) {
+        banner = '<div class="banner"><span>Pool split after ' + rn + '</span><strong>' + splitList(c.split.shares) + '</strong></div>';
+      } else {
+        banner = '<div class="banner"><span>Pool complete after ' + rn + '</span><strong>' +
+          esc(w ? w.name : 'Nobody') + ' wins' + (money0 ? ' ' + money(c.prize) : '') + '</strong></div>';
+      }
+    } else {
+      lift = '<div class="liftbar"><span class="pill pill-first">Lifts first</span><span><strong>' + esc(nameOf(c.firstPid)) +
+        '</strong> lifts the cards first in round ' + roundNo + '.</span></div>';
+    }
+
+    /* standings */
+    var cards = state.players.map(function (p) {
+      var t = c.totals[p.id], isOut = c.out[p.id], isSold = c.sold[p.id];
+      var pct = Math.min(100, Math.round(t / limit * 100));
+      var tone = isOut ? 'out' : (t >= limit * 0.75 ? 'warn' : '');
+      var pills = '';
+      if (isSold) pills += '<span class="pill pill-sold">Sold</span>';
+      else if (isOut) pills += '<span class="pill pill-out">Out</span>';
+      else if (over) pills += c.split ? '<span class="pill pill-win">Split ' + money(c.split.shares[p.id] || 0) + '</span>' : '<span class="pill pill-win">Winner</span>';
+      else {
+        if (showLead && t === minTotal) pills += '<span class="pill pill-lead">Leading</span>';
+        if (p.id === c.firstPid) pills += '<span class="pill pill-first">Lifts first</span>';
+      }
+      var note = isSold ? 'Sold for ' + money(c.saleAmt[p.id]) : isOut ? 'Out at ' + t + (c.elig[p.id] && !state.live && !over ? ' &middot; re-entry open' : '') : over ? (c.split ? 'Shared the pot' : 'Last one standing') : (limit - t) + ' to go';
+      var extra = '';
+      if (!isOut && !over) {
+        var di = dropInfo(t);
+        var cls = di.left >= 2 ? 'ok' : di.left === 1 ? 'warn' : 'bad';
+        var label = di.left === 0 ? 'Compulsory' : di.left + (di.left === 1 ? ' drop left' : ' drops left');
+        extra += '<div class="dchip ' + cls + '"><b>' + label + '</b> &middot; ' + di.spare + ' pt' + (di.spare === 1 ? '' : 's') + ' spare</div>';
+        extra += '<div class="note">' + pctText(chances[p.id] || 0) + ' chance to win</div>';
+        if (money0 && !state.live) extra += '<button class="link" data-action="sell-open" data-pid="' + p.id + '">Sell game</button>';
+      }
+      return '<article class="card' + (isOut ? ' is-out' : '') + (!isOut && !over && p.id === c.firstPid ? ' is-first' : '') + '">' +
+        '<div class="cardhead"><span class="pname">' + esc(p.name) + '</span><span class="pills">' + pills + '</span></div>' +
+        '<div class="total">' + t + '<small> / ' + limit + '</small></div>' +
+        '<div class="bar ' + tone + '"><i style="width:' + pct + '%"></i></div>' +
+        '<div class="note">' + note + '</div>' + extra + '</article>';
+    }).join('');
+
+    /* sell panel */
+    var sell = '';
+    if (ui.sellPid && !over && money0 && !state.live && !c.out[ui.sellPid]) {
+      var sp = ui.sellPid, ch = chances[sp] || 0;
+      var step = sellStep(c.pot);
+      var suggest = Math.max(0, roundTo(c.pot * ch, step));
+      sell = '<section class="panel" id="sell-panel" aria-label="Sell game"><div class="panel-head"><h2>Sell ' + esc(nameOf(sp)) + "'s game</h2></div>" +
+        '<div class="calc"><div><span>Total pot (' + (state.players.length + c.reentries) + ' buy-ins × ' + money(state.buyIn) + ')</span><b>' + money(c.pot) + '</b></div>' +
+        '<div><span>' + esc(nameOf(sp)) + ' chance to win</span><b>' + pctText(ch) + '</b></div>' +
+        '<div class="calc-total"><span>Sell price</span><b>' + money(suggest) + '</b></div></div>' +
+        '<p class="hint">An outsider pays this and takes over ' + esc(nameOf(sp)) + "'s seat at " + c.totals[sp] + ' of ' + limit + '. The price is the pot times the win chance, worked out from everyone\'s scores.</p>' +
+        '<div class="field"><label for="sell-buyer"><b>Buyer name</b></label><input class="text-in" id="sell-buyer" type="text" maxlength="20" autocomplete="off" placeholder="Outsider\'s name"></div>' +
+        '<div class="field"><label for="sell-amount"><b>Selling price</b></label><div class="sellbox"><label class="money-in"><span aria-hidden="true">₹</span>' +
+        '<input id="sell-amount" type="text" inputmode="numeric" maxlength="7" autocomplete="off" value="' + suggest + '"></label></div>' +
+        '<p class="hint">You can change the price if you agree on a different one.</p></div>' +
+        '<p class="err" id="sell-err" role="alert"></p>' +
+        '<div class="row-actions"><button class="btn" data-action="sell-cancel">Cancel</button><button class="btn btn-primary" data-action="sell-confirm">Confirm sale</button></div></section>';
+    }
+
+    /* re-entry */
+    var reentry = '';
+    if (!over) {
+      var outs = state.players.filter(function (p) { return c.out[p.id] && !c.sold[p.id] && c.elig[p.id]; });
+      var hi = null, mx = -1;
+      active.forEach(function (p) { if (c.totals[p.id] > mx) { mx = c.totals[p.id]; hi = p; } });
+      var room = hi ? limit - 1 - mx : -1;
+      var roomOk = room >= v.drop + 1;
+      var eligible = !state.live && outs.length > 0 && roomOk;
+      var reason = '';
+      if (state.live) reason = 'Re-entry is closed because round ' + roundNo + ' has started. Players who were out earlier cannot come back.';
+      else if (!outs.length) reason = 'Only for players knocked out in the last round, and only before the next round starts.';
+      else if (!roomOk) reason = 'Not available. The highest player, ' + (hi ? hi.name : '') + ' (' + mx + '), needs at least 1 drop and 1 point to spare.';
+      else reason = 'Open until you start round ' + roundNo + '.';
+      var panel = '';
+      if (ui.reentryOpen && eligible) {
+        var rs = Math.min(mx + 1, limit - 1);
+        panel = '<section class="panel" aria-label="Re-entry"><div class="panel-head"><h2>Re-entry</h2></div>' +
+          '<p class="hint">A player who is out can come back at ' + rs + ' points, one more than the highest player' + (money0 ? ', and adds another ' + money(state.buyIn) + ' to the pot' : '') + '.</p>' +
+          outs.map(function (p) {
+            if (ui.reentryConfirm === p.id) {
+              return '<div class="rerow"><span class="who">' + esc(p.name) + ' re-enters at ' + rs + '<small>Confirm to add them back to the game.</small></span><div class="row-actions">' +
+                '<button class="btn" data-action="reentry-cancel">Cancel</button><button class="btn btn-primary" data-action="reentry-confirm" data-pid="' + p.id + '">Confirm</button></div></div>';
+            }
+            return '<div class="rerow"><span class="who">' + esc(p.name) + '<small>Out at ' + c.totals[p.id] + '</small></span>' +
+              '<button class="btn" data-action="reentry-ask" data-pid="' + p.id + '">Re-enter at ' + rs + (money0 ? ' &middot; +' + money(state.buyIn) : '') + '</button></div>';
+          }).join('') + '</section>';
+      }
+      reentry = '<div class="field"><button class="btn btn-block" data-action="reentry-toggle"' + (eligible ? '' : ' disabled') + ' aria-expanded="' + (ui.reentryOpen && eligible) + '">Re-Entry</button>' +
+        '<p class="hint">' + esc(reason) + '</p></div>' + panel;
+    }
+
+    /* action area */
+    var action = '';
+    if (ui.editIdx !== null) {
+      var row = null;
+      c.rows.forEach(function (r) { if (r.idx === ui.editIdx) row = r; });
+      if (row && row.type === 'round') {
+        var list = state.players.filter(function (p) { return row.cells[p.id]; });
+        var pre = { scores: {}, kinds: {} };
+        list.forEach(function (p) { pre.scores[p.id] = row.cells[p.id].score; pre.kinds[p.id] = row.cells[p.id].kind; });
+        action = entryPanel({
+          id: 'edit-panel', title: 'Edit round ' + row.n, list: list, pre: pre, save: 'edit-save', cancel: 'edit-cancel',
+          saveLabel: 'Save changes', del: ui.editIdx === state.events.length - 1,
+          note: 'Later rounds are recalculated. Players who were already out in this round are not listed.'
+        });
+      }
+    } else if (over) {
+      action = '<button class="btn btn-primary btn-block" data-action="ask-new">Start a new game</button>';
+    } else if (state.live) {
+      action = entryPanel({ id: 'entry', title: 'Round ' + roundNo + ' scores', list: active, save: 'save-round', cancel: 'cancel-round' });
+    } else {
+      action = '<button class="btn btn-primary btn-block" data-action="start-round">Start round ' + roundNo + '</button>';
+    }
+
+    /* ledger */
+    var lastIdx = state.events.length - 1, span = state.players.length + 1;
+    var th = state.players.map(function (p) { return '<th scope="col" title="' + esc(p.name) + '">' + esc(p.name) + '</th>'; }).join('');
+    var body = c.rows.map(function (r) {
+      if (r.type === 'reentry' || r.type === 'sale' || r.type === 'split') {
+        var txt = r.type === 'split' ? splitText(r.shares) : r.type === 'reentry'
+          ? esc(nameOf(r.pid)) + ' re-entered at ' + r.score + (money0 ? ' (+' + money(state.buyIn) + ')' : '')
+          : (r.buyer ? esc(r.seller) + ' sold their game to ' + esc(r.buyer) + ' for ' + money(r.amount) : esc(nameOf(r.pid)) + ' sold their game for ' + money(r.amount));
+        var rm = (ui.editMode && r.idx === lastIdx) ? '<button class="mini" data-action="remove-last">Remove</button>' : '';
+        return '<tr><td class="evt" colspan="' + span + '"><span class="evt-in">' + txt + rm + '</span></td></tr>';
+      }
+      var tds = state.players.map(function (p) {
+        var cell = r.cells[p.id];
+        if (!cell) return '<td class="dash">&ndash;</td>';
+        var tag = cell.kind ? '<em class="tag" title="' + ({ W: 'Won', D: 'Drop', MD: 'Mid drop', F: 'Full count' }[cell.kind] || '') + '">' + cell.kind + '</em>' : '';
+        return '<td><span class="sc">' + cell.score + tag + '</span><span class="run' + (cell.out ? ' is-out' : '') + '">' + (cell.out ? 'out ' : '') + cell.total + '</span></td>';
+      }).join('');
+      var edit = (ui.editMode && !state.live && !c.split) ? '<button class="mini" data-action="edit-round" data-idx="' + r.idx + '">Edit</button>' : '';
+      return '<tr' + (ui.editIdx === r.idx ? ' class="is-editing"' : '') + '><td><div class="rl"><span>R' + r.n + '</span>' + edit + '</div></td>' + tds + '</tr>';
+    }).join('');
+    var foot = '<tr><td>Total</td>' + state.players.map(function (p) { return '<td>' + c.totals[p.id] + '</td>'; }).join('') + '</tr>';
+    var ledger = c.rows.length
+      ? '<div class="table-wrap"><table><thead><tr><th scope="col">Round</th>' + th + '</tr></thead><tbody>' + body + '</tbody><tfoot>' + foot + '</tfoot></table></div>'
+      : '<div class="table-wrap"><div class="empty">No rounds yet. Start the first round when the cards are dealt.</div></div>';
+    var editHint = ui.editMode
+      ? '<p class="hint">' + (c.split ? 'Remove the split to edit earlier rounds.' : state.live ? 'Finish or cancel the current round to edit earlier ones.' : 'Tap Edit on a round to change its scores. The latest entry can also be removed.') + '</p>' : '';
+    var legend = c.rows.length
+      ? '<p class="hint">W won &middot; D drop ' + v.drop + ' &middot; MD mid drop ' + v.mid + ' &middot; F full count ' + v.full + '</p>' : '';
+
+    return head + tabs + confirm + banner + pot + lift +
+      '<section aria-label="Standings"><div class="standings">' + cards + '</div></section>' +
+      sell + reentry + action +
+      '<section class="field" aria-label="Rounds"><h2>Rounds</h2>' + editHint + ledger + legend + '</section>' + credit();
+  }
+
+  /* ---------- Win ratio tab ---------- */
+  function ratioView(c, chances, over) {
+    var rows = state.players.map(function (p) {
+      var st = c.stats[p.id];
+      return { p: p, st: st, pct: st.played ? st.wins / st.played : 0 };
+    });
+    var byWin = rows.slice().sort(function (a, b) { return b.pct - a.pct || b.st.wins - a.st.wins; });
+    var anyRounds = c.roundCount > 0;
+    var top = '';
+    if (anyRounds) {
+      var best = byWin[0].pct, leaders = byWin.filter(function (r) { return r.pct === best; });
+      var names = leaders.map(function (r) { return esc(r.p.name); }).join(' and ');
+      top = '<div class="topcard"><span>Best round win rate</span><strong>' + (best > 0 ? names + ' &middot; ' + Math.round(best * 100) + '%' : 'No round wins yet') + '</strong>' +
+        (best > 0 ? '<span>' + leaders[0].st.wins + ' of ' + leaders[0].st.played + ' rounds won</span>' : '') + '</div>';
+    }
+    var winChart = anyRounds
+      ? '<div class="chart">' + byWin.map(function (r, i) {
+          var isTop = r.pct > 0 && r.pct === byWin[0].pct;
+          return '<div class="crow"><span class="cn">' + esc(r.p.name) + '</span><div class="track"><i class="' + (isTop ? '' : 'dim') + '" style="width:' + Math.round(r.pct * 100) + '%"></i></div>' +
+            '<span class="cv">' + Math.round(r.pct * 100) + '%<small>' + r.st.wins + ' of ' + r.st.played + '</small></span></div>';
+        }).join('') + '</div>'
+      : '<div class="empty">Play a round to see win percentages.</div>';
+
+    if (c.split) {
+      chances = {};
+      state.players.forEach(function (p) { chances[p.id] = c.prize ? (c.split.shares[p.id] || 0) / c.prize : 0; });
+    }
+    var byChance = state.players.slice().sort(function (a, b) {
+      var ao = c.out[a.id] ? 1 : 0, bo = c.out[b.id] ? 1 : 0;
+      return ao - bo || (chances[b.id] || 0) - (chances[a.id] || 0);
+    });
+    var maxCh = 0;
+    byChance.forEach(function (p) { maxCh = Math.max(maxCh, chances[p.id] || 0); });
+    var chanceChart = '<div class="chart">' + byChance.map(function (p) {
+      var out = c.out[p.id], ch = chances[p.id] || 0;
+      var label = out ? (c.sold[p.id] ? 'Sold' : 'Out') : (c.split ? money(c.split.shares[p.id] || 0) : pctText(ch));
+      var isTop = !out && ch > 0 && ch === maxCh;
+      return '<div class="crow"><span class="cn">' + esc(p.name) + '</span><div class="track">' + (out ? '' : '<i class="' + (isTop ? '' : 'dim') + '" style="width:' + Math.round(ch * 100) + '%"></i>') + '</div>' +
+        '<span class="cv">' + label + '</span></div>';
+    }).join('') + '</div>';
+
+    var trs = byWin.map(function (r) {
+      var st = r.st;
+      return '<tr><td>' + esc(r.p.name) + '</td><td>' + st.played + '</td><td>' + st.wins + '</td><td>' + Math.round(r.pct * 100) + '%</td><td>' + st.drops + '</td><td>' +
+        (st.played ? (st.pts / st.played).toFixed(1) : '0.0') + '</td></tr>';
+    }).join('');
+    var tbl = '<div class="table-wrap"><table class="compact"><thead><tr><th scope="col">Player</th><th scope="col">Played</th><th scope="col">Won</th><th scope="col">Win %</th><th scope="col">Drops</th><th scope="col">Avg pts</th></tr></thead><tbody>' + trs + '</tbody></table></div>';
+
+    return top +
+      '<section class="field"><h2>Round win percentage</h2>' + winChart + '</section>' +
+      '<section class="field"><h2>' + (over ? 'Final result' : 'Chance to win the game') + '</h2>' + chanceChart +
+      (over ? '' : '<p class="hint">An estimate from current totals and how each player has scored so far. It changes after every round.</p>') + '</section>' +
+      '<section class="field"><h2>Player stats</h2>' + tbl + '</section>' + credit();
+  }
+
+  /* ---------- Split tab ---------- */
+  function splitView(c, over) {
+    var intro = '<section class="field"><h2>Split the pot</h2><p class="hint">When 2 or 3 players are left, and at least one player has been knocked out, they can agree to split the pot. ' +
+      'Each drop a player has over the lowest is worth one investment' + (state.buyIn ? ' (' + money(state.buyIn) + ')' : '') + '. Those bonuses are paid first and the rest is shared equally.</p></section>';
+    if (!state.buyIn) {
+      return intro + '<div class="panel"><p class="hint">This game has no investment, so there is no money to split. Start a new game with an investment per player to use Split.</p></div>';
+    }
+    if (c.split) {
+      return intro + '<div class="topcard"><span>Pool split agreed</span><strong>' + splitList(c.split.shares) + '</strong><span>Total ' + money(c.prize) + '</span></div>' +
+        '<p class="hint">To undo the split, turn on Edit on the Game tab and remove the latest entry.</p>';
+    }
+    if (over) return intro + '<div class="panel"><p class="hint">The game is finished, so there is nothing left to split.</p></div>';
+    var sc = splitCalc(c);
+    if (!sc.eligible) {
+      var why = sc.n > 3
+        ? 'Split opens when 3 or fewer players are left. ' + sc.n + ' are still in.'
+        : 'Split opens after at least one player is knocked out. Nobody is out yet.';
+      return intro + '<div class="panel"><h3>Not available yet</h3><p class="hint">' + why + '</p></div>';
+    }
+    var rows = sc.infos.map(function (i) {
+      return '<tr><td>' + esc(i.p.name) + '</td><td>' + i.drops + '</td><td>' + (i.adv ? '+' + i.adv : '&ndash;') + '</td><td>' +
+        money(i.bonus) + '</td><td>' + money(i.even) + '</td><td><b>' + money(i.share) + '</b></td></tr>';
+    }).join('');
+    var tbl = '<div class="table-wrap"><table class="compact"><thead><tr><th scope="col">Player</th><th scope="col">Drops</th><th scope="col">Lead</th><th scope="col">Bonus</th><th scope="col">Even</th><th scope="col">Total</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    var calc;
+    if (sc.scaled) {
+      calc = '<div class="calc"><div><span>Lumpsum</span><b>' + money(sc.pot) + '</b></div><div><span>Lead bonuses (' + sc.advSum + ' drop' + (sc.advSum === 1 ? '' : 's') + ' × ' + money(sc.hand) + ')</span><b>' + money(sc.bonusSum) + '</b></div>' +
+        '<div class="calc-total"><span>Bonuses are more than the pot</span><b>shared by lead</b></div></div>' +
+        '<p class="hint">Because the bonuses add up to more than the pot, the pot is shared in proportion to each player\'s lead.</p>';
+    } else {
+      calc = '<div class="calc"><div><span>Lumpsum (' + (state.players.length + c.reentries) + ' buy-ins × ' + money(sc.hand) + ')</span><b>' + money(sc.pot) + '</b></div>' +
+        '<div><span>Lead bonuses (' + sc.advSum + ' drop' + (sc.advSum === 1 ? '' : 's') + ' × ' + money(sc.hand) + ')</span><b>&minus; ' + money(sc.bonusSum) + '</b></div>' +
+        '<div><span>Left to share equally</span><b>' + money(sc.rem) + '</b></div>' +
+        '<div class="calc-total"><span>' + money(sc.rem) + ' ÷ ' + sc.n + ' players</span><b>' + money(sc.base) + ' each</b></div></div>';
+    }
+    var cards = '<div class="standings">' + sc.infos.map(function (i) {
+      return '<article class="card"><span class="pname">' + esc(i.p.name) + '</span><div class="total">' + money(i.share) + '</div>' +
+        '<div class="note">' + (i.bonus ? money(i.bonus) + ' bonus + ' : '') + money(i.even) + ' even share</div></article>';
+    }).join('') + '</div>';
+    var act;
+    if (state.live) {
+      act = '<button class="btn btn-primary btn-block" disabled>Agree to split</button><p class="hint">Finish or cancel the current round first.</p>';
+    } else if (ui.splitConfirm) {
+      act = '<div class="confirm neutral" role="alertdialog" aria-label="Confirm split"><p>Agree to split ' + money(sc.pot) + ' as shown? This ends the game.</p><div>' +
+        '<button class="btn" data-action="split-cancel">Cancel</button><button class="btn btn-primary" data-action="split-confirm">Confirm split</button></div></div>';
+    } else {
+      act = '<button class="btn btn-primary btn-block" data-action="split-ask">Agree to split</button>';
+    }
+    return intro + tbl + '<p class="hint">Lead is the number of drops a player has over the lowest. Bonus is the lead times ' + money(sc.hand) + '.</p>' + calc + cards + act;
+  }
+
+  /* ---------- Tips tab ---------- */
+  function tipsView(c, chances, over) {
+    var v = valsOf(state), limit = state.limit;
+    var ratio = Math.max(1, Math.round(v.full / v.drop));
+    var rules = '<section class="field"><h2>Rules of thumb</h2><ul class="rules">' +
+      '<li><b>Drop early when the hand is poor.</b> A drop costs ' + v.drop + ' points. A full count costs ' + v.full + ', about ' + ratio + ' drops.</li>' +
+      '<li><b>No pure sequence and few jokers</b> after the first draw is a good reason to drop.</li>' +
+      '<li><b>Keep your last drop</b> for a really bad hand. With no drops left you must play every hand out.</li>' +
+      '<li><b>Take risks when they are cheap:</b> when a full count would not knock you out.</li></ul>' +
+      '<p class="hint">The tips use scores, who lifts first and win chance. Your cards make the final call.</p></section>';
+    if (over) return '<div class="panel"><p class="hint">The game is finished. Tips come back in the next game.</p></div>' + rules;
+    var order = state.players.map(function (p) { return p.id; });
+    var fi = order.indexOf(c.firstPid), seq = [];
+    for (var k = 0; k < order.length; k++) {
+      var id = order[(fi + k) % order.length];
+      if (!c.out[id]) seq.push(id);
+    }
+    var m = seq.length, ord = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+    var cards = seq.map(function (id, i) {
+      var p = null;
+      state.players.forEach(function (q) { if (q.id === id) p = q; });
+      var t = c.totals[id], di = dropInfo(t), st = c.stats[id];
+      var afterFull = t + v.full, absorb = afterFull < limit;
+      var chance = chances[id] || 0, delta = chance - 1 / m;
+      var verdict, cls, headline;
+      if (di.left === 0) {
+        verdict = 'Must play'; cls = 'bad';
+        headline = 'A drop would knock you out, so you cannot drop. Play every hand to the end.';
+      } else if (!absorb) {
+        verdict = 'Play safe'; cls = 'warn';
+        headline = 'A lost hand could knock you out. Drop a weak hand while you still have drops.';
+      } else {
+        var pts = 0;
+        if (i === 0) pts += 1;
+        if (i === m - 1) pts -= 1;
+        if (delta > 0.12) pts -= 1;
+        if (delta < -0.12) pts += 1;
+        if (di.left >= 3) pts += 1;
+        if (pts >= 1) { verdict = 'Take the risk'; cls = 'ok'; headline = 'You can afford a bad hand, so play a fair hand through.'; }
+        else if (pts === 0) { verdict = 'Small risks'; cls = 'ok'; headline = 'Play a decent hand and drop a poor one.'; }
+        else { verdict = 'Play safe'; cls = 'warn'; headline = 'Hold back. Drop a weak hand and play only a strong one.'; }
+      }
+      var b1 = 'You are on <b>' + t + '</b> of ' + limit + ' with ' + (di.left === 0 ? '<b>no drops</b> left' : '<b>' + di.left + (di.left === 1 ? ' drop' : ' drops') + '</b> left') +
+        ' (' + di.spare + ' pt' + (di.spare === 1 ? '' : 's') + ' spare). A full count (' + v.full + ') would take you to ' + afterFull + (absorb ? ', which you survive.' : ', which knocks you out.');
+      var b2;
+      if (i === 0) b2 = cls === 'ok' ? '<b>You lift first</b> this round, so you set the pace. A fair hand is worth playing.' : cls === 'warn' ? '<b>You lift first</b> and set the pace, but only play a hand that already looks strong.' : '<b>You lift first</b> and set the pace. Use it to build your hand quickly.';
+      else if (i === m - 1) b2 = '<b>You lift last</b>, after ' + seq.slice(0, i).map(function (x) { return esc(nameOf(x)); }).join(', ') + '. The others get a head start, so drop a poor hand early.';
+      else b2 = 'You lift <b>' + ord[i] + '</b>. Judge the hand on its own, not the order.';
+      var b3 = 'Win chance <b>' + pctText(chance) + '</b>' + (st.played ? '. You have won ' + st.wins + ' of ' + st.played + ' round' + (st.played === 1 ? '' : 's') + ' (' + Math.round(st.wins / st.played * 100) + '%).' : '.') +
+        (delta > 0.12 ? ' You are ahead of the table, so protect your lead.' : delta < -0.12 ? ' You are behind the table and may need a bold hand to catch up.' : '');
+      return '<article class="panel tipcard"><div class="panel-head"><h3>' + esc(p.name) + '</h3><span class="pills">' +
+        (i === 0 ? '<span class="pill pill-first">Lifts first</span>' : '') + '<span class="dchip ' + cls + '"><b>' + verdict + '</b></span></span></div>' +
+        '<p class="headline">' + headline + '</p><ul><li>' + b1 + '</li><li>' + b2 + '</li><li>' + b3 + '</li></ul></article>';
+    }).join('');
+    return '<div class="liftbar"><span class="pill pill-first">Lifts first</span><span><strong>' + esc(nameOf(c.firstPid)) + '</strong> lifts the cards first in round ' + (c.roundCount + 1) + '.</span></div>' +
+      cards + rules;
+  }
+
+  /* ---------- Render ---------- */
+  function render() {
+    app.innerHTML = state ? gameView() : setupView();
+    if (ui.scroll) {
+      var el = document.getElementById(ui.scroll);
+      ui.scroll = null;
+      if (el) el.scrollIntoView({ block: 'start' });
+    }
+  }
+  function refreshChips(pid) {
+    var inp = document.getElementById('sc-' + pid);
+    if (!inp) return;
+    var btns = app.querySelectorAll('[data-action="chip"][data-pid="' + pid + '"]');
+    for (var i = 0; i < btns.length; i++) {
+      var on = inp.value !== '' && inp.getAttribute('data-kind') === btns[i].getAttribute('data-kind') && inp.value === btns[i].getAttribute('data-val');
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  /* ---------- Actions ---------- */
+  function startGame() {
+    var limit = draft.mode === 'custom' ? parseInt(draft.custom, 10) : parseInt(draft.mode, 10);
+    if (!(limit >= 30 && limit <= 1000)) { ui.error = 'Enter a custom pool limit between 30 and 1000.'; render(); return; }
+    var names = draft.names.map(function (nm, i) { return nm.trim() || ('Player ' + (i + 1)); });
+    var seen = {}, dup = false;
+    names.forEach(function (nm) { var k = nm.toLowerCase(); if (seen[k]) dup = true; seen[k] = true; });
+    if (dup) { ui.error = 'Each player needs a different name.'; render(); return; }
+    var vals = {}, badVals = false;
+    ['drop', 'mid', 'full'].forEach(function (k) {
+      var s = String(draft.vals[k]).trim();
+      if (!/^\d{1,3}$/.test(s) || parseInt(s, 10) < 1) badVals = true;
+      else vals[k] = parseInt(s, 10);
+    });
+    if (badVals) { ui.error = 'Drop, mid drop and full count must be whole numbers from 1 to 999.'; render(); return; }
+    var bs = String(draft.buyIn).trim();
+    if (!/^\d{0,6}$/.test(bs)) { ui.error = 'Investment must be a whole number of rupees.'; render(); return; }
+    state = {
+      started: true, limit: limit, values: vals, buyIn: parseInt(bs || '0', 10), live: false, events: [],
+      players: names.map(function (nm, i) { return { id: 'p' + (i + 1), name: nm }; })
+    };
+    ui.error = ''; ui.tab = 'game'; ui.editMode = false; ui.editIdx = null; ui.confirmNew = false;
+    ui.reentryOpen = false; ui.reentryConfirm = null; ui.sellPid = null;
+    save(); render();
+  }
+
+  function currentActive() {
+    var c = compute(state);
+    return state.players.filter(function (p) { return !c.out[p.id]; });
+  }
+
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-action]');
+    if (!b) return;
+    var a = b.getAttribute('data-action'), c, pid;
+    if (a === 'add-player') {
+      draft.names.push(''); render();
+      var last = document.getElementById('name-' + (draft.names.length - 1));
+      if (last) last.focus();
+    } else if (a === 'remove-player') {
+      draft.names.splice(parseInt(b.getAttribute('data-i'), 10), 1); render();
+    } else if (a === 'start') {
+      startGame();
+    } else if (a === 'tab') {
+      ui.tab = b.getAttribute('data-tab'); render();
+    } else if (a === 'start-round') {
+      state.live = true; ui.reentryOpen = false; ui.reentryConfirm = null; ui.sellPid = null;
+      save(); render();
+      var first = app.querySelector('.score-in');
+      if (first) first.focus();
+    } else if (a === 'cancel-round') {
+      state.live = false; save(); render();
+    } else if (a === 'save-round') {
+      var res = readScores(currentActive());
+      if (res.error) { showEntryErr(res.error); return; }
+      state.events.push({ type: 'round', scores: res.scores, kinds: res.kinds });
+      state.live = false; save(); render();
+    } else if (a === 'chip') {
+      pid = b.getAttribute('data-pid');
+      var inp = document.getElementById('sc-' + pid);
+      if (inp) {
+        inp.value = b.getAttribute('data-val');
+        inp.setAttribute('data-kind', b.getAttribute('data-kind'));
+        refreshChips(pid);
+      }
+    } else if (a === 'edit-toggle') {
+      ui.editMode = !ui.editMode;
+      if (!ui.editMode) ui.editIdx = null;
+      render();
+    } else if (a === 'edit-round') {
+      ui.editIdx = parseInt(b.getAttribute('data-idx'), 10); ui.scroll = 'edit-panel'; render();
+    } else if (a === 'edit-cancel') {
+      ui.editIdx = null; render();
+    } else if (a === 'edit-save') {
+      c = compute(state);
+      var row = null;
+      c.rows.forEach(function (r) { if (r.idx === ui.editIdx) row = r; });
+      if (!row) { ui.editIdx = null; render(); return; }
+      var list = state.players.filter(function (p) { return row.cells[p.id]; });
+      var r2 = readScores(list);
+      if (r2.error) { showEntryErr(r2.error); return; }
+      var ev = state.events[ui.editIdx];
+      ev.scores = r2.scores; ev.kinds = r2.kinds;
+      ui.editIdx = null; save(); render();
+    } else if (a === 'edit-delete') {
+      if (ui.editIdx === state.events.length - 1) {
+        state.events.pop(); state.live = false; ui.editIdx = null; save(); render();
+      }
+    } else if (a === 'remove-last') {
+      var le = state.events.pop();
+      if (le && le.type === 'sale' && le.buyer) {
+        state.players.forEach(function (p) { if (p.id === le.pid) p.name = le.seller; });
+      }
+      state.live = false; save(); render();
+    } else if (a === 'reentry-toggle') {
+      ui.reentryOpen = !ui.reentryOpen; ui.reentryConfirm = null; render();
+    } else if (a === 'reentry-ask') {
+      ui.reentryConfirm = b.getAttribute('data-pid'); render();
+    } else if (a === 'reentry-cancel') {
+      ui.reentryConfirm = null; render();
+    } else if (a === 'reentry-confirm') {
+      state.events.push({ type: 'reentry', pid: b.getAttribute('data-pid') });
+      ui.reentryOpen = false; ui.reentryConfirm = null; save(); render();
+    } else if (a === 'sell-open') {
+      ui.sellPid = b.getAttribute('data-pid'); ui.scroll = 'sell-panel'; render();
+    } else if (a === 'sell-cancel') {
+      ui.sellPid = null; render();
+    } else if (a === 'sell-confirm') {
+      c = compute(state);
+      var el = document.getElementById('sell-amount');
+      var val = el ? el.value.trim() : '';
+      var buyerEl = document.getElementById('sell-buyer');
+      var buyer = buyerEl ? buyerEl.value.trim() : '';
+      var err = document.getElementById('sell-err');
+      var taken = state.players.some(function (p) { return p.name.toLowerCase() === buyer.toLowerCase(); });
+      if (!buyer) { if (err) err.textContent = 'Enter the buyer\'s name.'; return; }
+      if (taken) { if (err) err.textContent = 'That name is already at the table. Use a different name.'; return; }
+      if (!/^\d{1,7}$/.test(val)) { if (err) err.textContent = 'Enter the selling price as a whole number.'; return; }
+      var seat = null;
+      state.players.forEach(function (p) { if (p.id === ui.sellPid) seat = p; });
+      if (!seat) return;
+      state.events.push({ type: 'sale', pid: ui.sellPid, amount: parseInt(val, 10), buyer: buyer, seller: seat.name });
+      seat.name = buyer;
+      ui.sellPid = null; save(); render();
+    } else if (a === 'split-ask') {
+      ui.splitConfirm = true; render();
+    } else if (a === 'split-cancel') {
+      ui.splitConfirm = false; render();
+    } else if (a === 'split-confirm') {
+      c = compute(state);
+      var sc = splitCalc(c);
+      if (sc.eligible && !state.live && !c.split) {
+        var shares = {};
+        sc.infos.forEach(function (i) { shares[i.p.id] = i.share; });
+        state.events.push({ type: 'split', shares: shares });
+      }
+      ui.splitConfirm = false; ui.tab = 'game'; save(); render();
+    } else if (a === 'ask-new') {
+      ui.confirmNew = true; render();
+    } else if (a === 'cancel-new') {
+      ui.confirmNew = false; render();
+    } else if (a === 'confirm-new') {
+      draft.names = state.players.map(function (p) { return p.name; });
+      draft.mode = state.limit === 101 ? '101' : state.limit === 201 ? '201' : 'custom';
+      draft.custom = String(state.limit);
+      var pv = valsOf(state);
+      draft.vals = { drop: String(pv.drop), mid: String(pv.mid), full: String(pv.full) };
+      draft.buyIn = String(state.buyIn || 0);
+      draft.touched = true;
+      state = null; ui.confirmNew = false; ui.error = ''; ui.editMode = false; ui.editIdx = null;
+      ui.reentryOpen = false; ui.reentryConfirm = null; ui.sellPid = null;
+      save(); render();
+    }
+  });
+
+  app.addEventListener('input', function (e) {
+    var t = e.target;
+    if (t.id && t.id.indexOf('name-') === 0) {
+      draft.names[parseInt(t.id.slice(5), 10)] = t.value;
+    } else if (t.id && t.id.indexOf('val-') === 0) {
+      draft.vals[t.id.slice(4)] = t.value; draft.touched = true;
+    } else if (t.id === 'buyin') {
+      draft.buyIn = t.value;
+      var pl = document.getElementById('potline');
+      if (pl) pl.textContent = potLine();
+    } else if (t.id === 'custom-limit') {
+      draft.custom = t.value;
+    } else if (t.classList && t.classList.contains('score-in')) {
+      t.removeAttribute('data-kind');
+      refreshChips(t.getAttribute('data-pid'));
+    }
+  });
+
+  app.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.name === 'pool') {
+      draft.mode = t.value; ui.error = '';
+      if (!draft.touched) {
+        var dv = defaultVals(draft.mode === '201' ? 201 : 101);
+        draft.vals = { drop: String(dv.drop), mid: String(dv.mid), full: String(dv.full) };
+      }
+      render();
+      if (draft.mode === 'custom') { var el = document.getElementById('custom-limit'); if (el) el.focus(); }
+    }
+  });
+
+  render();
+})();
+</script>
+
+</body></html>
